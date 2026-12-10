@@ -36,7 +36,7 @@ class FakeClient:
             Course(id="222", name="CSE 151A", code="CSE 151A", term="Spring 2026"),
         ]
 
-    def list_assignments(self, course_id: str) -> list[Assignment]:
+    def list_assignments(self, course_id: str, *, now: datetime | None = None) -> list[Assignment]:
         self.calls.append(("list_assignments", (course_id,)))
         return [
             Assignment(

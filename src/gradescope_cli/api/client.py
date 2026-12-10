@@ -14,6 +14,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from contextlib import ExitStack
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol, cast
 from urllib.parse import urlparse
@@ -76,7 +77,9 @@ class GradescopeAPI(Protocol):
 
     def list_courses(self) -> list[Course]: ...
 
-    def list_assignments(self, course_id: str) -> list[Assignment]: ...
+    def list_assignments(
+        self, course_id: str, *, now: datetime | None = None
+    ) -> list[Assignment]: ...
 
     def submit(
         self, course_id: str, assignment_id: str, files: Sequence[str | Path]
@@ -218,7 +221,7 @@ class GradescopeClient:
             raise first_error
         return []
 
-    def list_assignments(self, course_id: str) -> list[Assignment]:
+    def list_assignments(self, course_id: str, *, now: datetime | None = None) -> list[Assignment]:
         """List assignments (with due dates) for a course.
 
         Students: the course dashboard ``/courses/<id>`` has
@@ -226,6 +229,10 @@ class GradescopeClient:
         ``/courses/<id>/assignments`` embeds a React ``AssignmentsTable``
         (students get 401 there — tolerated). Raises only if every page
         failed to load.
+
+        Assignments are sorted by time-to-due (see
+        :func:`gradescope_cli.render.sort_assignments`); ``now`` pins the
+        reference point so callers in tests get a deterministic order.
         """
         first_error: APIError | None = None
         got_page = False
@@ -240,7 +247,7 @@ class GradescopeClient:
             if not assignments:
                 assignments = parsers.parse_assignments_react(page.text, course_id)
             if assignments:
-                return sort_assignments(assignments)
+                return sort_assignments(assignments, now=now)
         if not got_page and first_error is not None:
             raise first_error
         return []

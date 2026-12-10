@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -74,6 +75,11 @@ class TestLogin:
 
 
 class TestBrowse:
+    # Fixed reference point for the fallback fixtures (both due dates are in
+    # the future relative to it), so the time-to-due sort is deterministic
+    # instead of flipping once the wall clock passes the fixture deadlines.
+    NOW = datetime(2026, 11, 1)
+
     def test_list_courses_from_account_page_sorted_by_term(
         self, session: FakeSession, client: GradescopeClient
     ) -> None:
@@ -112,15 +118,17 @@ class TestBrowse:
     ) -> None:
         session.add("GET", "/courses/111", FakeResponse(text="<html></html>"))
         session.add("GET", "/courses/111/assignments", FakeResponse(text=ASSIGNMENTS_PAGE))
-        assignments = client.list_assignments("111")
+        assignments = client.list_assignments("111", now=self.NOW)
+        # upcoming (777 Nov 25, 888 Dec 5) soonest first, then the no-due-date one
         assert [a.id for a in assignments] == ["777", "888", "999"]
+        assert assignments[-1].due_date is None
 
     def test_assignments_dashboard_404_falls_back_to_react_page(
         self, session: FakeSession, client: GradescopeClient
     ) -> None:
         # /courses/111 404s; the /assignments page embeds the React table
         session.add("GET", "/courses/111/assignments", FakeResponse(text=ASSIGNMENTS_REACT_PAGE))
-        assignments = client.list_assignments("111")
+        assignments = client.list_assignments("111", now=self.NOW)
         assert [a.id for a in assignments] == ["777", "888", "999"]
         assert assignments[0].due_date is not None
 
