@@ -43,7 +43,7 @@ or from a clone:
 
 ```bash
 git clone https://github.com/gsriram67/gradescope-cli.git
-cd gscopecli && uv sync && uv run gradescope
+cd gradescope-cli && uv sync && uv run gradescope
 ```
 
 (`python -m gradescope_cli` works too.)
